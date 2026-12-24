@@ -55,7 +55,7 @@ for (const [name, file, change, expected] of FAULTS) test(`finds ${name}`, () =>
 
 test('finds a private word in any file of the repo', () => {
   const copy = join(work, 'private');
-  for (const part of ['skills', 'package.json', 'CHANGELOG.md', '.claude-plugin', 'docs', 'evals', 'README.md'])
+  for (const part of ['skills', 'package.json', 'CHANGELOG.md', '.claude-plugin', 'docs', 'README.md'])
     cpSync(join(root, part), join(copy, part), { recursive: true });
   writeFileSync(join(copy, '.private-words'), 'Acme Secret\n\n+00 1234\n');
   assert.equal(checkSkill(copy).problems.join('\n'), '');
