@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
 import { numbersIn, overlap } from '../skills/vibe-marketing/scripts/posts.mjs';
-import { run } from './helpers/run.mjs';
+import { run, scripts } from './helpers/run.mjs';
 
 const work = mkdtempSync(join(tmpdir(), 'posts-test-'));
 after(() => rmSync(work, { recursive: true, force: true }));
@@ -91,4 +92,15 @@ test('numbers and shared text', () => {
   assert.deepEqual([...numbersIn('1. First\n1,200 and 1.200, 3.5% and three #2027 https://a.b/99')], ['1200', '3.5', '3']);
   assert.equal(overlap('one two three four five', 'one two three four five six'), 1);
   assert.equal(overlap('one two', 'three four'), 0);
+});
+
+// Claude Code opens a skill through a linked folder. The script then ran, printed nothing and ended with 0.
+test('posts.mjs works through a linked folder', () => {
+  const link = join(work, 'linked-posts.mjs');
+  symlinkSync(scripts, link, 'junction');
+  const { status, stdout, stderr } = spawnSync(process.execPath, [join(link, 'posts.mjs'), join(work, 'no-such-file')], {
+    encoding: 'utf8',
+  });
+  assert.equal(status, 2);
+  assert.match(stdout + stderr, /no-such-file/);
 });
